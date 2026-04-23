@@ -22,6 +22,7 @@ namespace py = pybind11;
 /**************************************/
 // BINDING_FUNCTION_PROTOTYPES(
     void bind_ofdm_chanest_vcvc(py::module& m);
+    void bind_mimo_h_matrix_aggregator(py::module& m);
 // ) END BINDING_FUNCTION_PROTOTYPES
 
 
@@ -51,5 +52,6 @@ PYBIND11_MODULE(mimo_python, m)
     /**************************************/
     // BINDING_FUNCTION_CALLS(
     bind_ofdm_chanest_vcvc(m);
+    bind_mimo_h_matrix_aggregator(m);
     // ) END BINDING_FUNCTION_CALLS
 }

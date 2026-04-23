@@ -10,4 +10,5 @@
 # Install public header files
 ########################################################################
 install(FILES api.h
-    ofdm_chanest_vcvc.h DESTINATION include/gnuradio/mimo)
+    ofdm_chanest_vcvc.h
+    mimo_h_matrix_aggregator.h DESTINATION include/gnuradio/mimo)

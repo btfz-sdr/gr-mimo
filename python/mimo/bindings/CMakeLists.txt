@@ -25,7 +25,8 @@ include(GrPybind)
 ########################################################################
 
 list(APPEND mimo_python_files
-    ofdm_chanest_vcvc_python.cc python_bindings.cc)
+    ofdm_chanest_vcvc_python.cc
+    mimo_h_matrix_aggregator_python.cc python_bindings.cc)
 
 gr_pybind_make_oot(mimo ../../.. gr::mimo "${mimo_python_files}")
 

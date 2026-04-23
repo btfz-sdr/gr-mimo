@@ -55,6 +55,16 @@ ofdm_chanest_vcvc_impl::ofdm_chanest_vcvc_impl(
       d_sync_symbol3(sync_symbol3),
       d_n_sync_syms_actual(3)  // 实际的同步符号数量
 {
+    // ofdm_chanest_vcvc_impl.cc 构造函数中增加：
+    message_port_register_in(pmt::mp("h_in"));
+    message_port_register_out(pmt::mp("h_out"));
+    set_msg_handler(pmt::mp("h_in"),
+        [this](const pmt::pmt_t& msg) { this->handle_h_msg(msg); });
+
+    // 初始化变量
+    d_remote_h1x = pmt::PMT_NIL;
+    d_remote_h2x = pmt::PMT_NIL;
+
     // Set index of first and last active carrier
     for (int i = 0; i < d_fft_len; i++) {
         if (d_ref_sym[i] != gr_complex(0, 0)) {
@@ -124,6 +134,15 @@ ofdm_chanest_vcvc_impl::ofdm_chanest_vcvc_impl(
 }
 
 ofdm_chanest_vcvc_impl::~ofdm_chanest_vcvc_impl() {}
+
+void ofdm_chanest_vcvc_impl::handle_h_msg(pmt::pmt_t msg)
+{
+    // 我们约定消息是一个 dict，包含 h1x 和 h2x
+    if (pmt::is_dict(msg)) {
+        d_remote_h1x = pmt::dict_ref(msg, pmt::mp("h1x"), pmt::PMT_NIL);
+        d_remote_h2x = pmt::dict_ref(msg, pmt::mp("h2x"), pmt::PMT_NIL);
+    }
+}
 
 void ofdm_chanest_vcvc_impl::forecast(int noutput_items,
                                       gr_vector_int& ninput_items_required)
@@ -243,9 +262,15 @@ int ofdm_chanest_vcvc_impl::general_work(int noutput_items,
     // 4. 计算 H2x: 传入 T3 符号指针 (in + 2 * d_fft_len) 和 TX2 的参考信号
     get_chan_taps(in + 2 * d_fft_len, d_sync_symbol3, carr_offset, h2x_taps);
 
-    // 5. 将数据序列化为 PMT (显式深拷贝)
-    pmt::pmt_t pmt_h1x = pmt::init_c32vector(d_fft_len, h1x_taps);
-    pmt::pmt_t pmt_h2x = pmt::init_c32vector(d_fft_len, h2x_taps);
+    // 5. 序列化当前块计算出的 Taps (本地分量)
+    pmt::pmt_t pmt_h1x_local = pmt::init_c32vector(d_fft_len, h1x_taps);
+    pmt::pmt_t pmt_h2x_local = pmt::init_c32vector(d_fft_len, h2x_taps);
+
+    // 【新增】发射消息给对方块
+    pmt::pmt_t msg_to_send = pmt::make_dict();
+    msg_to_send = pmt::dict_add(msg_to_send, pmt::mp("h1x"), pmt_h1x_local);
+    msg_to_send = pmt::dict_add(msg_to_send, pmt::mp("h2x"), pmt_h2x_local);
+    message_port_pub(pmt::mp("h_out"), msg_to_send);
 
     // 6. 统一打 Tag
     add_item_tag(0, nitems_written(0), 
@@ -254,15 +279,29 @@ int ofdm_chanest_vcvc_impl::general_work(int noutput_items,
 
     add_item_tag(0, nitems_written(0), 
                  pmt::string_to_symbol("ofdm_sync_chan_taps"), 
-                 pmt_h1x);
+                 pmt_h1x_local);
 
-    add_item_tag(0, nitems_written(0), 
-                 pmt::string_to_symbol("mimo_sync_chan_taps_h1x"), 
-                 pmt_h1x);
+    // 【核心修改】计算完整的 MIMO H 矩阵并打标
+    // 如果是 RX1 块，它拥有 h11, h12 (local)，需要对方的 h21, h22 (remote)
+    // 如果是 RX2 块，它拥有 h21, h22 (local)，需要对方的 h11, h12 (remote)
+    // 我们这里假设一个通用的逻辑：如果 remote 缓存不为空，就合成 H 矩阵
+    if (d_remote_h1x != pmt::PMT_NIL && d_remote_h2x != pmt::PMT_NIL) {
+        pmt::pmt_t h_matrix = pmt::make_dict();
 
-    add_item_tag(0, nitems_written(0), 
-                 pmt::string_to_symbol("mimo_sync_chan_taps_h2x"), 
-                 pmt_h2x);
+        // 逻辑判断：你是 RX1 还是 RX2？
+        // 技巧：可以通过判断 d_ref_sym 的内容或者在 GRC 加个参数。
+        // 简单的做法是：本地算的永远覆盖对应的位置，remote 的填补空位。
+        // 这里以 RX1 视角为例 (h11=local_h1x, h12=local_h2x, h21=remote_h1x, h22=remote_h2x)
+
+        // 注意：你需要根据你在流图中到底是 RX1 还是 RX2 来决定 Key 的对应关系
+        // 下面是一个通用的映射逻辑，假设消息传递是交叉的
+        h_matrix = pmt::dict_add(h_matrix, pmt::mp("h11"), pmt_h1x_local);
+        h_matrix = pmt::dict_add(h_matrix, pmt::mp("h12"), pmt_h2x_local);
+        h_matrix = pmt::dict_add(h_matrix, pmt::mp("h21"), d_remote_h1x);
+        h_matrix = pmt::dict_add(h_matrix, pmt::mp("h22"), d_remote_h2x);
+
+        add_item_tag(0, nitems_written(0), pmt::mp("mimo_H_matrix"), h_matrix);
+    }
 
     // Copy data symbols
     if (output_items.size() == 2) {

@@ -40,11 +40,18 @@ inputs:
 -   domain: stream
     dtype: complex
     vlen: ${ len(sync_symbol1) }
+- domain: message
+  id: h_in
+  optional: true  # 建议添加，防止强制连接
+
 
 outputs:
 -   domain: stream
     dtype: complex
     vlen: ${ len(sync_symbol1) }
+- domain: message
+  id: h_out
+  optional: true
 
 asserts:
 - ${ len(sync_symbol1) }
