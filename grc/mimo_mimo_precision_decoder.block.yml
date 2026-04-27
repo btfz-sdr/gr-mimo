@@ -1,0 +1,64 @@
+id: mimo_mimo_precision_decoder
+label: MIMO Precision Decoder
+category: '[mimo]'
+
+templates:
+  imports: from gnuradio import mimo
+  # 这里的构造函数参数顺序必须与 C++ impl 类的构造函数一致
+  make: mimo.mimo_precision_decoder(${fft_len}, ${items_per_frame}, ${path_id}, ${max_cache}, ${delay_syms}, ${alpha})
+
+parameters:
+- id: fft_len
+  label: FFT Length
+  dtype: int
+  default: 64
+- id: items_per_frame
+  label: Items Per Frame
+  dtype: int
+  default: 10
+- id: path_id
+  label: Path ID (1 or 2)
+  dtype: int
+  default: 1
+- id: max_cache
+  label: Max Message Cache
+  dtype: int
+  default: 2000
+- id: delay_syms
+  label: Local Delay (syms)
+  dtype: int
+  default: 500
+- id: alpha
+  label: H Smoothing Alpha
+  dtype: float
+  default: 0.01
+
+inputs:
+- label: in
+  domain: stream
+  dtype: complex
+  vlen: ${fft_len}
+- label: y_in
+  domain: message
+  optional: 1
+- label: h_local_in
+  domain: message
+  optional: 1
+- label: h_remote_in
+  domain: message
+  optional: 1
+
+outputs:
+- label: out
+  domain: stream
+  dtype: complex
+  vlen: ${fft_len}
+- label: y_out
+  domain: message
+  optional: 1
+- label: status
+  domain: stream
+  dtype: int
+  vlen: ${fft_len}
+
+file_format: 1

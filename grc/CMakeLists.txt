@@ -8,4 +8,5 @@
 
 install(FILES
     mimo_ofdm_chanest_vcvc.block.yml
-    mimo_mimo_h_matrix_aggregator.block.yml DESTINATION share/gnuradio/grc/blocks)
+    mimo_mimo_h_matrix_aggregator.block.yml
+    mimo_mimo_precision_decoder.block.yml DESTINATION share/gnuradio/grc/blocks)

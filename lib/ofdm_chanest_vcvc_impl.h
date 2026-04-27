@@ -47,19 +47,15 @@ class ofdm_chanest_vcvc_impl : public ofdm_chanest_vcvc
     std::vector<gr_complex> d_sync_symbol3;  // 存储第三个同步字
     int d_n_sync_syms_actual;    // 实际的同步符号数量（对于您的格式是3）
 
-    // 本地缓存的对方发送过来的 Taps (PMT 格式方便直接用于打标签)
-    pmt::pmt_t d_remote_h1x;
-    pmt::pmt_t d_remote_h2x;
-    // 消息处理回调
-    void handle_h_msg(pmt::pmt_t msg);
-
-    //! Calculate the coarse frequency offset in number of carriers
+    // 辅助函数
     int get_carr_offset(const gr_complex* sync_sym1, const gr_complex* sync_sym2);
     //! Estimate the channel (phase and amplitude offset per carrier)
     void get_chan_taps(const gr_complex* rx_sym,        // 当前要处理的符号起始指针
                                            const std::vector<gr_complex>& ref_sym, // 对应的参考信号
                                            int carr_offset,
                                            std::vector<gr_complex>& taps);
+
+    pmt::pmt_t get_current_rx_time(int nitems_read_now);
 
 public:
     ofdm_chanest_vcvc_impl(const std::vector<gr_complex>& sync_symbol1,

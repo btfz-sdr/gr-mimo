@@ -13,7 +13,8 @@ include(GrPlatform) #define LIB_SUFFIX
 
 list(APPEND mimo_sources
     ofdm_chanest_vcvc_impl.cc
-    mimo_h_matrix_aggregator_impl.cc)
+    mimo_h_matrix_aggregator_impl.cc
+    mimo_precision_decoder_impl.cc)
 
 set(mimo_sources
     "${mimo_sources}"

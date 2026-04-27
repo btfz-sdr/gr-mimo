@@ -11,4 +11,5 @@
 ########################################################################
 install(FILES api.h
     ofdm_chanest_vcvc.h
-    mimo_h_matrix_aggregator.h DESTINATION include/gnuradio/mimo)
+    mimo_h_matrix_aggregator.h
+    mimo_precision_decoder.h DESTINATION include/gnuradio/mimo)
